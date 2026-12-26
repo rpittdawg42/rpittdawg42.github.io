@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rio Pittman portfolio</title>
+<meta name="description" content="Rio Pittman's dated stock pitches, each with its thesis and entry price, scored against the S&amp;P 500. A personal paper portfolio kept for learning.">
+<meta property="og:title" content="Rio Pittman portfolio">
+<meta property="og:description" content="Dated stock pitches, scored against the S&amp;P 500.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="hero band">
+ <div class="wrap">
+  <nav aria-label="Main"><b id="siteName">Rio Pittman</b><div><a href="#pitches">Pitches</a><a href="#method">Method</a><a href="#about">About</a></div></nav>
+  <div class="top">
+   <div>
+    <h1>Every pitch dated, every result public</h1>
+    <p class="lede">A paper portfolio of my stock pitches. Each one is logged on the day I make it, with the thesis and the entry price, then scored against the S&amp;P 500 over the same dates.</p>
+    <div class="figs">
+     <div><span>Pitches logged</span><strong id="fCount">0</strong></div>
+     <div><span>Average return</span><strong id="fAvg">–</strong></div>
+     <div><span>Average vs S&amp;P 500</span><strong id="fEx">–</strong></div>
+     <div><span>Beat the S&amp;P 500</span><strong id="fHit">–</strong></div>
+    </div>
+   </div>
+   <div class="board" aria-label="Scoreboard">
+    <h3>Scoreboard</h3>
+    <p>Each pitch's return beside the S&amp;P 500's return over the same dates.</p>
+    <div class="key"><span><i style="background:var(--lime)"></i>Pitch</span><span><i style="background:#7fa89c"></i>S&amp;P 500</span><span><i style="background:var(--coral)"></i>Loss</span></div>
+    <div id="bars"></div>
+    <p class="empty-note" id="boardEmpty" hidden>No pitches yet. The first one lands here.</p>
+   </div>
+  </div>
+ </div>
+</header>
+
+<main>
+ <section class="band sec" id="pitches">
+  <div class="wrap">
+   <h2>Pitches</h2>
+   <p class="sub" id="pitchSub">Newest first. Prices are updated by hand.</p>
+   <div class="list" id="list"></div>
+  </div>
+ </section>
+
+ <section class="band sec" id="method">
+  <div class="wrap">
+   <h2>How the scoring works</h2>
+   <p class="sub">Simple on purpose, so anyone can check it.</p>
+   <div class="how">
+    <div><h3>Dated at the pitch</h3><p>A pitch counts from the day it's logged, at the last closing price. Every change to this site is kept in its public history, so pitches can't be backfilled quietly.</p></div>
+    <div><h3>Same window as the index</h3><p>Each pitch is compared with the S&amp;P 500 from its pitch date to the latest update, or to its exit date once closed. A short earns when the price falls.</p></div>
+    <div><h3>Equal weight</h3><p>The headline figures average every pitch equally, open and closed. Price returns only; dividends are left out on both sides.</p></div>
+   </div>
+  </div>
+ </section>
+
+ <section class="band sec" id="about">
+  <div class="wrap about">
+   <div><h2>About</h2></div>
+   <div><p id="bio"></p></div>
+  </div>
+ </section>
+</main>
+
+<footer class="band">
+ <div class="wrap">
+  <p>This is a personal paper portfolio kept for learning. No real money is invested or managed here, and nothing on this site is investment advice or an offer of any kind.</p>
+  <p id="status"></p>
+ </div>
+</footer>
+
+<script src="data.js"></script>
+<script>
+{
+const D=window.PORTFOLIO||{pitches:[]};
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const num=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>0?n:null};
+const pct=v=>v==null?'–':(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(1)+'%';
+const usd=v=>v==null?'–':'$'+Number(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cls=v=>v==null?'':v>=0?'up':'down';
+const fmtDate=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return '';const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'})};
+
+const pitches=(D.pitches||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+
+function score(p){
+  const entry=num(p.entry),price=num(p.price),si=num(p.spxIn);
+  const so=p.status==='closed'?num(p.spxOut):num(D.spxNow);
+  const r=entry&&price?(p.side==='short'?1-price/entry:price/entry-1):null;
+  const s=si&&so?so/si-1:null;
+  return{r,s,x:r!=null&&s!=null?r-s:null};
+}
+
+$('#siteName').textContent=D.name||'';
+$('#bio').textContent=D.bio||'';
+if(D.pricesAsOf)$('#pitchSub').textContent=`Newest first. Prices are updated by hand and are as of ${fmtDate(D.pricesAsOf)}.`;
+
+/* scoreboard */
+{
+  const rows=pitches.slice(0,8),box=$('#bars');
+  $('#boardEmpty').hidden=rows.length>0;
+  const sc=rows.map(score);
+  const max=Math.max(.05,...sc.flatMap(o=>[o.r,o.s]).filter(v=>v!=null).map(Math.abs));
+  const bar=(v,col)=>{
+    if(v==null)return `<div class="bar"><small style="left:52%">no price yet</small></div>`;
+    const w=Math.abs(v)/max*46,left=v>=0?50:50-w;
+    const lab=v>=0?`left:calc(${50+w}% + 6px)`:`right:calc(${50+w}% + 6px)`;
+    return `<div class="bar"><em style="left:${left}%;width:${w}%;background:${col(v)}"></em><small style="${lab}">${pct(v)}</small></div>`;
+  };
+  box.innerHTML=rows.map((p,i)=>`<div class="brow"><b>${esc(p.ticker)}</b><div class="bars">${bar(sc[i].r,v=>v<0?'var(--coral)':'var(--lime)')}${bar(sc[i].s,()=>'#7fa89c')}</div></div>`).join('');
+}
+
+/* headline figures */
+{
+  const sc=pitches.map(score).filter(o=>o.r!=null),xs=sc.filter(o=>o.x!=null);
+  const avg=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:null;
+  $('#fCount').textContent=pitches.length;
+  $('#fAvg').textContent=pct(avg(sc.map(o=>o.r)));
+  $('#fEx').textContent=pct(avg(xs.map(o=>o.x)));
+  $('#fHit').textContent=xs.length?`${xs.filter(o=>o.x>0).length} of ${xs.length}`:'–';
+}
+
+/* pitch list */
+$('#list').innerHTML=pitches.length?pitches.map(p=>{
+  const o=score(p),closed=p.status==='closed';
+  const tgt=num(p.target)?' · target '+usd(num(p.target))+(p.targetNote?' ('+esc(p.targetNote)+')':''):'';
+  const px=`Entry ${usd(num(p.entry))} · ${closed?'exit':'now'} ${usd(num(p.price))}${closed&&p.exitDate?' on '+esc(fmtDate(p.exitDate)):''}${tgt}`;
+  const more=[['Thesis',p.thesis],['Catalysts',p.catalysts],['Risks',p.risks]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
+  const t=String(p.thesis||'');
+  return `<article class="pitch">
+    <div><div class="tk">${esc(p.ticker)}</div><div class="co">${esc(p.company||'')}${p.company?' · ':''}${esc(fmtDate(p.date))}</div><span class="tag ${p.side==='short'?'short':'long'}">${p.side==='short'?'Short':'Long'}</span><span class="tag">${closed?'Closed':'Open'}</span></div>
+    <p class="thesis">${esc(t.length>260?t.slice(0,257)+'…':t)}</p>
+    <div class="nums"><div><span>Return</span><strong class="${cls(o.r)}">${pct(o.r)}</strong></div><div><span>S&amp;P 500</span><strong>${pct(o.s)}</strong></div><div><span>Vs S&amp;P</span><strong class="${cls(o.x)}">${pct(o.x)}</strong></div><div class="px">${px}</div></div>
+    <details><summary>Full write-up</summary><dl>${more}</dl></details>
+  </article>`;
+}).join(''):`<div class="emptybox"><strong>No pitches yet</strong>Pitches will appear here as they are logged.</div>`;
+
+if(!window.PORTFOLIO)$('#status').textContent='The pitch data file did not load.';
+}
+</script>
+</body>
+</html>
