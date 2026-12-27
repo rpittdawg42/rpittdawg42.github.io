@@ -7,6 +7,7 @@
 <meta name="description" content="Rio Pittman's dated stock pitches, each with its thesis and entry price, scored against the S&amp;P 500. A personal paper portfolio kept for learning.">
 <meta property="og:title" content="Rio Pittman portfolio">
 <meta property="og:description" content="Dated stock pitches, scored against the S&amp;P 500.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2300463c'/%3E%3Crect x='7' y='17' width='4' height='8' rx='1' fill='%23e6f5c8'/%3E%3Crect x='14' y='12' width='4' height='13' rx='1' fill='%23e6f5c8'/%3E%3Crect x='21' y='7' width='4' height='18' rx='1' fill='%23ff6f59'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
@@ -51,8 +52,8 @@
    <h2>How the scoring works</h2>
    <p class="sub">Simple on purpose, so anyone can check it.</p>
    <div class="how">
-    <div><h3>Dated at the pitch</h3><p>A pitch counts from the day it's logged, at the last closing price. Every change to this site is kept in its public history, so pitches can't be backfilled quietly.</p></div>
-    <div><h3>Same window as the index</h3><p>Each pitch is compared with the S&amp;P 500 from its pitch date to the latest update, or to its exit date once closed. A short earns when the price falls.</p></div>
+    <div><h3>Dated at the pitch</h3><p>A pitch counts from the day it's logged, at the last closing price. Every change to this site is kept in its <a href="https://github.com/rpittdawg42/rpittdawg42.github.io/commits/main">public history</a>, so pitches can't be backfilled quietly.</p></div>
+    <div><h3>Same window as the index</h3><p>Each pitch is compared with the S&amp;P 500 from its pitch date to the latest close, or to its exit date once closed. A short earns when the price falls.</p></div>
     <div><h3>Equal weight</h3><p>The headline figures average every pitch equally, open and closed. Price returns only; dividends are left out on both sides.</p></div>
    </div>
   </div>
@@ -74,9 +75,15 @@
 </footer>
 
 <script src="data.js"></script>
+<script src="prices.js"></script>
 <script>
 {
 const D=window.PORTFOLIO||{pitches:[]};
+const P=window.PRICES||{tickers:{}};
+const spxNow=P.spx||D.spxNow,asOf=P.asOf||D.pricesAsOf;
+const live=p=>p.status!=='closed'&&P.tickers&&P.tickers[p.ticker]?P.tickers[p.ticker]:p.price;
+const days=(a,b)=>{const t=s=>{const[y,m,d]=String(s).split('-').map(Number);return Date.UTC(y,m-1,d)};return /^\d{4}-\d{2}-\d{2}$/.test(a||'')&&/^\d{4}-\d{2}-\d{2}$/.test(b||'')?Math.max(0,Math.round((t(b)-t(a))/864e5)):null};
+const todayStr=(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const num=v=>{const n=parseFloat(v);return Number.isFinite(n)&&n>0?n:null};
@@ -88,8 +95,8 @@ const fmtDate=s=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(s||''))return '';const[y,m,d]=s
 const pitches=(D.pitches||[]).slice().sort((a,b)=>(b.date||'').localeCompare(a.date||''));
 
 function score(p){
-  const entry=num(p.entry),price=num(p.price),si=num(p.spxIn);
-  const so=p.status==='closed'?num(p.spxOut):num(D.spxNow);
+  const entry=num(p.entry),price=num(live(p)),si=num(p.spxIn);
+  const so=p.status==='closed'?num(p.spxOut):num(spxNow);
   const r=entry&&price?(p.side==='short'?1-price/entry:price/entry-1):null;
   const s=si&&so?so/si-1:null;
   return{r,s,x:r!=null&&s!=null?r-s:null};
@@ -97,7 +104,7 @@ function score(p){
 
 $('#siteName').textContent=D.name||'';
 $('#bio').textContent=D.bio||'';
-if(D.pricesAsOf)$('#pitchSub').textContent=`Newest first. Prices are updated by hand and are as of ${fmtDate(D.pricesAsOf)}.`;
+if(asOf)$('#pitchSub').textContent=`Newest first. Prices are closing prices as of ${fmtDate(asOf)} and are updated by hand.`;
 
 /* scoreboard */
 {
@@ -121,14 +128,17 @@ if(D.pricesAsOf)$('#pitchSub').textContent=`Newest first. Prices are updated by 
   $('#fCount').textContent=pitches.length;
   $('#fAvg').textContent=pct(avg(sc.map(o=>o.r)));
   $('#fEx').textContent=pct(avg(xs.map(o=>o.x)));
-  $('#fHit').textContent=xs.length?`${xs.filter(o=>o.x>0).length} of ${xs.length}`:'–';
+  const decided=xs.filter(o=>Math.abs(o.x)>=0.0005);
+  $('#fHit').textContent=decided.length?`${decided.filter(o=>o.x>0).length} of ${decided.length}`:'Too early';
 }
 
 /* pitch list */
 $('#list').innerHTML=pitches.length?pitches.map(p=>{
   const o=score(p),closed=p.status==='closed';
   const tgt=num(p.target)?' · target '+usd(num(p.target))+(p.targetNote?' ('+esc(p.targetNote)+')':''):'';
-  const px=`Entry ${usd(num(p.entry))} · ${closed?'exit':'now'} ${usd(num(p.price))}${closed&&p.exitDate?' on '+esc(fmtDate(p.exitDate)):''}${tgt}`;
+  const held=days(p.date,closed?p.exitDate:todayStr);
+  const heldTxt=held==null?'':` · ${closed?'held':'open'} ${held} day${held===1?'':'s'}`;
+  const px=`Entry ${usd(num(p.entry))} · ${closed?'exit':'now'} ${usd(num(live(p)))}${closed&&p.exitDate?' on '+esc(fmtDate(p.exitDate)):''}${tgt}${heldTxt}`;
   const more=[['Thesis',p.thesis],['Catalysts',p.catalysts],['Risks',p.risks]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('');
   const t=String(p.thesis||'');
   return `<article class="pitch">
