@@ -53,7 +53,7 @@
    <p class="sub">Simple on purpose, so anyone can check it.</p>
    <div class="how">
     <div><h3>Dated at the pitch</h3><p>A pitch counts from the day it's logged, at the last closing price. Every change to this site is kept in its <a href="https://github.com/rpittdawg42/rpittdawg42.github.io/commits/main">public history</a>, so pitches can't be backfilled quietly.</p></div>
-    <div><h3>Same window as the index</h3><p>Each pitch is compared with the S&amp;P 500 from its pitch date to the latest close, or to its exit date once closed. A short earns when the price falls.</p></div>
+    <div><h3>Same window as the index</h3><p>Each pitch is compared with the S&amp;P 500 from its pitch date to the latest close, or to its exit date once closed. Prices refresh from Yahoo Finance after each trading day. A short earns when the price falls.</p></div>
     <div><h3>Equal weight</h3><p>The headline figures average every pitch equally, open and closed. Price returns only; dividends are left out on both sides.</p></div>
    </div>
   </div>
@@ -104,7 +104,7 @@ function score(p){
 
 $('#siteName').textContent=D.name||'';
 $('#bio').textContent=D.bio||'';
-if(asOf)$('#pitchSub').textContent=`Newest first. Prices are closing prices as of ${fmtDate(asOf)} and are updated by hand.`;
+if(asOf)$('#pitchSub').textContent=`Newest first. Prices are closing prices as of ${fmtDate(asOf)} and refresh after each trading day.`;
 
 /* scoreboard */
 {

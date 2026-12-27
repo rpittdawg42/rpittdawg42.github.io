@@ -6,7 +6,9 @@ A static website of dated stock pitches, scored against the S&P 500. It runs fre
 
 - `index.html` – the page
 - `style.css` – the look
-- `data.js` – every pitch, the S&P 500 level and the about text. This is the only file to edit.
+- `data.js` – every pitch and the about text. This is the only file to edit.
+- `prices.js` – latest closing prices, written automatically after each trading day
+- `scripts/update_prices.py` and `.github/workflows/prices.yml` – the daily price update
 - `.nojekyll` – tells GitHub Pages to serve the files as they are
 
 ## Add a pitch
@@ -16,9 +18,9 @@ A static website of dated stock pitches, scored against the S&P 500. It runs fre
 3. Change the values: ticker, company, side, date (YYYY-MM-DD), entry price, S&P 500 at entry, thesis, catalysts, risks, target.
 4. Save and upload the file to the repository.
 
-## Update prices
+## Prices
 
-Change each open pitch's `price`, then `spxNow` and `pricesAsOf` at the top of `data.js`.
+Open pitches and the S&P 500 update by themselves from Yahoo Finance at 5:30 PM New York time each weekday. To run it now, open the Actions tab, pick Update prices and press Run workflow. If a ticker can't be fetched it keeps its last price. The `price` in `data.js` is only used for closed pitches or as a fallback.
 
 ## Close a pitch
 
